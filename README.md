@@ -24,6 +24,18 @@ Then open <http://localhost:1225>. Set `PORT` to use a different port.
 
 The small server exists because CTA's feed sends no CORS headers, so a browser can't read it directly. It serves the site and proxies three things: train positions, CTA service alerts, and the social posts.
 
+## Put it online
+
+To get a link anyone can open (phones included), deploy it to a host that runs Node. The repo includes a [Render](https://render.com) blueprint for the free tier:
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/travelingkitty/holiday-train-tracker)
+
+Sign in to Render with GitHub, confirm the blueprint, and Render builds it and gives you an `https://….onrender.com` address.
+
+- The free tier sleeps after about 15 minutes without visitors; the next visit takes up to a minute to wake it.
+- CTA's site sits behind Cloudflare, which can refuse requests from cloud servers. If the page loads but reports that it can't reach CTA Train Tracker, that is what happened.
+- To add X posts, set `X_BEARER_TOKEN` in the service's Environment settings on Render.
+
 ### Optional: posts from X
 
 X only serves posts to paid API keys. If you have one, start the server with it and X posts are added to the chatter panel:

@@ -4,5 +4,6 @@
   "private": true,
   "description": "Unofficial live tracker for Chicago's CTA Holiday Train",
   "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
   "dependencies": { "three": "0.170.0" }
 }

@@ -178,7 +178,8 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = decodeURIComponent(url.pathname);
   if (API[p]) {
-    try { sendJSON(res, 200, await API[p]()); }
+    // `now` is this server's clock at send time, so a browser can correct for clock skew when the server is remote.
+    try { sendJSON(res, 200, { ...(await API[p]()), now: Date.now() }); }
     catch (e) { sendJSON(res, 502, { ok: false, error: String(e.message || e) }); }
     return;
   }
