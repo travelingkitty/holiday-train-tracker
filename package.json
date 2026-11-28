@@ -1,0 +1,8 @@
+{
+  "name": "holiday-train-tracker",
+  "version": "12.25.0",
+  "private": true,
+  "description": "Unofficial live tracker for Chicago's CTA Holiday Train",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "three": "0.170.0" }
+}

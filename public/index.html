@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chicago Holiday Train Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚂</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=Bungee+Inline&family=Bungee+Shade&family=Lobster&family=Monoton&family=Mountains+of+Christmas:wght@700&family=Orbitron:wght@500;700;900&family=Press+Start+2P&family=Rye&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+</head>
+<body>
+<div class="lasers" aria-hidden="true"></div>
+<div id="floaters" aria-hidden="true"></div>
+<canvas id="snowfx" aria-hidden="true"></canvas>
+
+<div class="garland" id="garland" aria-hidden="true"></div>
+<div class="ticker tk-red" aria-hidden="true"><div class="ticker-in" id="tick1"></div></div>
+<div class="ticker tk-gold rev" aria-hidden="true"><div class="ticker-in" id="tick2"></div></div>
+
+<header class="mast">
+  <div class="crest-col" id="crestL" aria-hidden="true"></div>
+  <div class="title-wrap">
+    <div class="pre"><span>★ THE ONE ★ THE ONLY ★ THE UNOFFICIALLY OFFICIAL ★ EST. 1992-ISH ★</span></div>
+    <h1 aria-label="Chicago Holiday Train Tracker">
+      <span class="w w1" data-t="CHICAGO">CHICAGO</span>
+      <span class="w w2" data-t="HOLIDAY TRAIN">HOLIDAY TRAIN</span>
+      <span class="w w3" data-t="TRACKER">TRACKER</span>
+    </h1>
+    <div class="sub">ULTRA <i>•</i> LIVE <i>•</i> 3D <i>•</i> NAVIER–STOKES <i>•</i> SANTA-GRADE <i>•</i> 600 VOLTS OF CHEER</div>
+    <div class="neon" aria-hidden="true">HO · HO · HOWARD</div>
+    <div class="burst b1" aria-hidden="true"><b>LIVE!</b><span>RIGHT NOW</span></div>
+    <div class="burst b2" aria-hidden="true"><b>3D!</b><span>REAL TRAIN</span></div>
+    <div class="burst b3" aria-hidden="true"><b>#1</b><span>IN THE MULTIVERSE</span></div>
+    <div class="burst b4" aria-hidden="true"><b>FREE</b><span>FARES STILL APPLY</span></div>
+  </div>
+  <div class="crest-col" id="crestR" aria-hidden="true"></div>
+</header>
+
+<!-- THE ANSWER: where is it right now -->
+<section class="megabar" id="megabar" aria-live="polite">
+  <div class="mb-mode"><div class="mode-badge" id="modeBadge">CONNECTING…</div><div class="mode-note" id="modeNote">Reaching CTA Train Tracker</div></div>
+  <div class="mb-main">
+    <div class="mb-label" id="whereLabel">🎅 RIGHT NOW THE HOLIDAY TRAIN IS 🎅</div>
+    <div class="mb-where" id="whereBig">WARMING UP THE SLEIGH…</div>
+    <div class="mb-sub" id="whereSub">Loading Chicago</div>
+  </div>
+  <div class="mb-cells">
+    <div class="cell c-red"><label>NEXT STOP</label><b id="mNext">—</b></div>
+    <div class="cell c-green"><label>ARRIVES IN</label><b id="mEta">—</b></div>
+    <div class="cell c-gold"><label>SPEED</label><b id="mSpeed">—</b></div>
+    <div class="cell c-blue"><label>LINE</label><b id="mLine">—</b></div>
+    <div class="cell c-purple"><label>CHICAGO TIME</label><b id="mClock">—</b></div>
+  </div>
+  <div class="mb-controls">
+    <button id="btnLive" class="btn on" title="Follow the real Holiday Train whenever CTA reports it">🔴 AUTO-LIVE</button>
+    <button id="btnPreview" class="btn" title="Simulated run along the next scheduled route">🎬 PREVIEW RUN</button>
+    <button id="btnDeputy" class="btn" title="Follow a real train that is running right now">⭐ DEPUTIZE A REAL TRAIN</button>
+    <span class="warp" id="warpBox">SIM SPEED <button class="btn sm" data-warp="1">1×</button><button class="btn sm on" data-warp="4">4×</button><button class="btn sm" data-warp="20">20×</button></span>
+    <button id="btnJingle" class="btn" aria-pressed="false">🔔 JINGLE: OFF</button>
+  </div>
+</section>
+
+<section class="hero-frame">
+  <div class="frame-title ft-l">★ LIVE 3D SLEIGH-CAM ★ DRAG TO ORBIT ★</div>
+  <div class="frame-title ft-r">★ FLUID DYNAMICS BY SANTA ★</div>
+  <div class="hero" id="hero">
+    <canvas class="hero-3d"></canvas>
+    <canvas class="hero-fluid"></canvas>
+    <div class="hud hud-tl"><span class="rec"></span><b id="hudMode">LIVE</b><small id="hudRun">RUN 1225</small></div>
+    <div class="hud hud-tr"><label>SPEED</label><b id="hudSpeed">0</b><small>MPH</small><div class="gauge"><i id="hudGauge"></i></div></div>
+    <div class="hud hud-bl"><label id="hudNextLabel">NEXT STOP</label><b id="hudNext">—</b><small id="hudEta">—</small></div>
+    <div class="hud hud-br"><label>EST. POSITION</label><b id="hudCoord">—</b><small id="hudDist">—</small></div>
+    <div class="burst b5" aria-hidden="true"><b>REAL</b><span>PHYSICS</span></div>
+    <div class="burst b6" aria-hidden="true"><b>9</b><span>REINDEER-POWER</span></div>
+    <div class="hero-banner" aria-hidden="true">NOW STREAMING IN GLORIOUS NAVIER–STOKES-VISION™</div>
+  </div>
+</section>
+
+<div class="ticker tk-green" aria-hidden="true"><div class="ticker-in" id="tick3"></div></div>
+
+<section class="grid3">
+  <aside class="col" id="telemetry">
+    <h2 class="h-bungee">TELEMETRY<br><small>OF THE GODS</small></h2>
+    <div class="card k-red"><label>ESTIMATED LATITUDE</label><b id="tLat">—</b><label>ESTIMATED LONGITUDE</label><b id="tLng">—</b><em>updated every animation frame</em></div>
+    <div class="card k-gold"><label>VELOCITY</label><b class="huge" id="tMph">0</b><span class="unit">MPH</span><div class="row"><span id="tKmh">0 km/h</span><span id="tRp">0 reindeer-power</span></div></div>
+    <div class="card k-green"><label>HEADING</label><div class="compass"><div class="needle" id="tNeedle"></div><span>N</span></div><b id="tHead">—</b></div>
+    <div class="card k-blue"><label>DISTANCE TO NEXT PLATFORM</label><b id="tDist">—</b><div class="bar"><i id="tDistBar"></i></div><label>ARRIVAL COUNTDOWN</label><b id="tEta">—</b></div>
+    <div class="card k-purple"><label>LINE</label><b id="tLine">—</b><label>DESTINATION</label><b id="tDest">—</b><label>RUN NUMBER</label><b id="tRun">—</b></div>
+    <div class="card k-pink"><label>DATA FRESHNESS</label><div class="row"><span>CTA FIX AGE</span><b id="tFix">—</b></div><div class="row"><span>FEED POLLED</span><b id="tFeed">—</b></div><em id="tMethod">dead-reckoned along real track geometry between fixes</em></div>
+    <div class="card k-red"><label>LIVE FLEET CENSUS <small>(real CTA trains right now)</small></label><b class="huge" id="tCount">—</b><div id="fleetBars"></div></div>
+    <div class="card k-gold absurd"><label>CHEER OUTPUT</label><b id="tCheer">9.7 GIGAJINGLES</b><label>COCOA PRESSURE</label><b id="tCocoa">NOMINAL</b><label>NAUGHTY-LIST SCAN</label><b>ALL CLEAR ✔</b><label>GRINCHES DETECTED</label><b>0.00</b></div>
+  </aside>
+
+  <div class="map-frame">
+    <div class="frame-title ft-l">★ THE WHOLE 'L' ★ EVERY TRAIN ★ LIVE ★</div>
+    <div class="map" id="map" data-mode="city">
+      <canvas class="map-base"></canvas><canvas class="map-fluid"></canvas><canvas class="map-top"></canvas>
+      <div class="map-ctl">
+        <button class="btn sm on" id="mapCity">🏙 ALL CHICAGO</button>
+        <button class="btn sm" id="mapChase">🎯 CHASE CAM</button>
+        <span class="hint">drag · scroll to zoom</span>
+      </div>
+      <div class="map-legend" id="mapLegend"></div>
+      <div class="map-readout" id="mapReadout">—</div>
+      <div class="burst b7" aria-hidden="true"><b>YOU</b><span>ARE NOT HERE</span></div>
+      <div class="burst b8" aria-hidden="true"><b>N</b><span>NORTH POLE THIS WAY ↑</span></div>
+    </div>
+  </div>
+
+  <aside class="col" id="rightcol">
+    <h2 class="h-bungee">NEXT STOPS<br><small>DEPARTURE BOARD</small></h2>
+    <div class="board" id="board"></div>
+    <h2 class="h-bungee">THE CHATTER<br><small>LATEST POSTS</small></h2>
+    <div class="social-src" id="socialSrc">Fetching posts…</div>
+    <div class="x-links">
+      <a class="btn sm" href="https://x.com/search?q=%22holiday%20train%22%20(CTA%20OR%20Chicago)&f=live" target="_blank" rel="noopener">𝕏 LIVE SEARCH ↗</a>
+      <a class="btn sm" href="https://x.com/cta" target="_blank" rel="noopener">𝕏 @CTA ↗</a>
+      <a class="btn sm" href="https://bsky.app/search?q=CTA+holiday+train" target="_blank" rel="noopener">🦋 BLUESKY ↗</a>
+    </div>
+    <div class="posts" id="posts"></div>
+  </aside>
+</section>
+
+<section class="slogans" id="sloganWall" aria-hidden="true"></section>
+<div class="ticker tk-candy rev" aria-hidden="true"><div class="ticker-in" id="tick4"></div></div>
+
+<section class="sched">
+  <h2 class="h-giant"><span class="gold" data-t="2026 SCHEDULE">2026 SCHEDULE</span><small>EVERY RUN · EVERY LINE · ALL TIMES P.M. CHICAGO TIME · NORMAL FARES APPLY</small></h2>
+  <div id="schedGrid"></div>
+</section>
+
+<section class="stats" id="statWall"></section>
+
+<section class="seals">
+  <h2 class="h-giant"><span class="gold" data-t="WALL OF CERTIFICATIONS">WALL OF CERTIFICATIONS</span><small>ALL ENTIRELY FICTIONAL · ALL DEEPLY PRESTIGIOUS</small></h2>
+  <div id="sealWall"></div>
+</section>
+
+<div class="ticker tk-blue" aria-hidden="true"><div class="ticker-in" id="tick5"></div></div>
+<footer>
+  <div class="foot-big">MERRY EVERYTHING · HAPPY ALWAYS · STAND CLEAR OF THE DOORS</div>
+  <p><b>Unofficial fan-made tracker.</b> Not affiliated with, endorsed by, or operated by the Chicago Transit Authority or the Holiday Train's sponsor. Positions come from CTA Train Tracker's public map feed; between CTA's reports the train's location is an <b>estimate</b> computed from track geometry and predicted arrival times. Schedule transcribed from transitchicago.com on Nov 27, 2026 and can change — check CTA before you head out. Posts come from Bluesky and Mastodon public search (and X, if this server was started with an API token). Seals, medals, gigajingles and reindeer-power are jokes.</p>
+  <p class="foot-src">Track shapes &amp; stations: CTA · Fluid: GPU stable-fluids solver · 3D: three.js · Cheer: unlimited</p>
+</footer>
+<div class="garland bottom" aria-hidden="true"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
