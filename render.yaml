@@ -1,0 +1,13 @@
+# Render Blueprint: one free web service running the tracker's Node server.
+# Render supplies PORT; server.js already listens on it.
+services:
+  - type: web
+    name: holiday-train-tracker
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

@@ -27,11 +27,12 @@ const S = { forced: qs.get('run') ? 'deputy' : null, wantRun: qs.get('run'), tra
 async function poll() {
   try {
     const j = await (await fetch('/api/trains')).json(); if (!j.ok) throw new Error(j.error || 'feed error');
-    const now = Date.now(), seen = new Set(); S.feed = j; S.feedErr = j.stale ? j.error : null; S.lastPoll = now;
+    // Arrival times are computed from when the server fetched the feed; shift that onto this device's clock.
+    const now = Date.now(), skew = Number.isFinite(j.now) ? now - j.now : 0, seen = new Set(); S.feed = j; S.feedErr = j.stale ? j.error : null; S.lastPoll = now;
     for (const t of j.trains) {
       const key = t.line + t.run; seen.add(key);
       let tr = S.tracks.get(key); if (!tr) { tr = new TrainTrack(net, t.run); tr.key = key; S.tracks.set(key, tr); }
-      tr.update({ ...t, fetchedAt: j.fetchedAt }, now); tr.holiday = t.holiday;
+      tr.update({ ...t, fetchedAt: j.fetchedAt + skew }, now); tr.holiday = t.holiday;
     }
     for (const [k, tr] of S.tracks) if (!seen.has(k) && now - tr.lastSeen > 45000) S.tracks.delete(k);
   } catch (e) { S.feedErr = String(e.message || e); }
