@@ -217,9 +217,6 @@ h1 .w3 { font-size: clamp(36px, 6.6vw, 124px); background: repeating-linear-grad
 .stat b { display: block; font: clamp(30px, 3.6vw, 58px)/1 var(--f-giant); background: var(--goldgrad); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(2px 3px 0 #000); overflow-wrap: anywhere; }
 .stat b.long { font-size: clamp(20px, 2.2vw, 34px); padding: 8px 0; }
 .stat span { display: block; font: 8px/1.6 var(--f-arcade); color: #fff; margin-top: 6px; } .stat em { display: block; font: 700 9px var(--f-data); color: #3dff86; font-style: normal; margin-top: 3px; }
-#sealWall { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 4px; padding: 0 10px 14px; }
-#sealWall svg { width: 100%; height: auto; filter: drop-shadow(3px 5px 4px rgba(0,0,0,.7)); transition: transform .3s; } #sealWall svg:hover { transform: scale(1.15) rotate(-6deg); }
-#sealWall svg:nth-child(3n) { transform: rotate(5deg); } #sealWall svg:nth-child(3n+1) { transform: rotate(-6deg); }
 
 footer { padding: 14px; text-align: center; background: #000; border-top: 6px ridge var(--gold); }
 .foot-big { font: clamp(18px, 3.4vw, 54px)/1 var(--f-giant); background: repeating-linear-gradient(-55deg, #ff1a35 0 .2em, #fff 0 .4em); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1px #04561f; margin-bottom: 10px; }

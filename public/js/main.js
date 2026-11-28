@@ -150,8 +150,8 @@ function buildSchedule() {
 async function social() {
   try {
     const j = await (await fetch('/api/social')).json(); if (!j.ok) throw new Error(j.error);
-    const s = j.sources, mark = v => v === 'ok' ? '✓' : v === 'no-token' ? 'needs API token' : '✗';
-    set('socialSrc', `Bluesky ${mark(s.bluesky)} · Mastodon ${mark(s.mastodon)} · X ${mark(s.x)}${s.x === 'no-token' ? ' (X only serves posts to paid API keys; start the server with X_BEARER_TOKEN to add them)' : ''} · refreshed ${chicagoClock(j.fetchedAt)}`);
+    const s = j.sources, mark = v => v === 'ok' ? '✓' : '✗';
+    set('socialSrc', `Bluesky ${mark(s.bluesky)} · Mastodon ${mark(s.mastodon)} · refreshed ${chicagoClock(j.fetchedAt)}`);
     const box = $('posts'); box.textContent = '';
     if (!j.posts.length) { const d = document.createElement('div'); d.className = 'social-src'; d.textContent = 'No public posts about the Holiday Train found right now.'; box.append(d); }
     for (const p of j.posts) {
