@@ -228,13 +228,13 @@ footer p { max-width: 980px; margin: 8px auto; font: 12px/1.5 system-ui, 'Segoe 
 /* ── narrow screens ── */
 @media (max-width: 1080px) {
   .grid3 { grid-template-columns: 1fr 1fr; } .map-frame { grid-column: 1 / -1; order: -1; margin: 14px 0 6px; }
-  .mast { grid-template-columns: 1fr; } .crest-col { grid-template-columns: repeat(6, 1fr); } #crestR { display: none; }
+  .mast { grid-template-columns: 1fr; } .crest-col { display: none; }
   .mb-cells { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 640px) {
   .grid3 { grid-template-columns: 1fr; } .megabar { grid-template-columns: 1fr; } .mb-cells { grid-template-columns: 1fr 1fr; }
   .hero { aspect-ratio: 4 / 3.4; } .hud-tr, .hud-br { max-width: 40%; } .burst.b5, .burst.b6, .neon { display: none; } .frame-title { font-size: 8px; }
-  .map { height: 74vh; } .map-legend { grid-template-columns: repeat(2, auto); } .ticker { font-size: 13px; } .crest-col { grid-template-columns: repeat(4, 1fr); }
+  .map { height: 74vh; } .map-legend { grid-template-columns: repeat(2, auto); } .ticker { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ticker-in, .lasers, .burst, .crest-col svg, .card::after, .garland i, .neon, .mb-where, #floaters span, .day.next, .tk-candy { animation: none !important; }
