@@ -184,7 +184,8 @@ http.createServer(async (req, res) => {
     return;
   }
   if (p.startsWith('/three/')) return sendFile(res, THREE_DIR, p.slice(7));
-  sendFile(res, PUBLIC, p === '/' ? 'index.html' : p.slice(1));
+  if (p === '/lite') { res.writeHead(301, { Location: '/lite/' }); return res.end(); } // relative links on that page need the slash
+  sendFile(res, PUBLIC, p.endsWith('/') ? p.slice(1) + 'index.html' : p.slice(1));
 }).listen(PORT, () => {
   console.log(`\n  🎄🚂  HOLIDAY TRAIN TRACKER is live at http://localhost:${PORT}\n`);
   if (!process.env.X_BEARER_TOKEN) console.log('  (No X_BEARER_TOKEN set — social feed uses Bluesky + Mastodon only.)\n');

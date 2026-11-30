@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Holiday Train</title>
+<meta name="description" content="Where Chicago's CTA Holiday Train is right now, with an alert when it gets close to you.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root { --bg: #fff; --fg: #111; --dim: #6b6b6b; --line: #e4e4e4; --track: #cfcfcf; --red: #c8102e; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111; --fg: #f2f2f2; --dim: #9a9a9a; --line: #2a2a2a; --track: #3a3a3a; --red: #ff4d5e; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 560px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 20px 40px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--dim); letter-spacing: .04em; text-transform: uppercase; }
+  header a { color: inherit; }
+  .status { display: inline-flex; align-items: center; gap: 7px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .live .dot { background: var(--red); animation: blink 1.4s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  h1 { font-size: clamp(30px, 8.5vw, 44px); line-height: 1.08; letter-spacing: -.02em; margin: 26px 0 8px; font-weight: 650; text-wrap: balance; }
+  #sub { color: var(--dim); margin: 0 0 22px; min-height: 1.45em; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+  .facts div { padding: 12px 0; } .facts div + div { padding-left: 14px; border-left: 1px solid var(--line); }
+  .facts small, .alert small { display: block; font-size: 12px; color: var(--dim); letter-spacing: .04em; text-transform: uppercase; }
+  .facts b { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  canvas { display: block; width: 100%; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; }
+  .alert { margin-top: 18px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
+  .alert.near { border-color: var(--red); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  button, select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--fg); border-radius: 8px; padding: 10px 14px; min-height: 44px; }
+  button { cursor: pointer; } button.on { background: var(--fg); color: var(--bg); }
+  button.quiet { border-color: var(--line); color: var(--dim); }
+  #you { font-size: 20px; font-weight: 600; margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+  #alertMsg { color: var(--dim); font-size: 14px; margin: 10px 0 0; }
+  ol { list-style: none; padding: 0; margin: 18px 0 0; }
+  li { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  li span:last-child { color: var(--dim); }
+  footer { color: var(--dim); font-size: 12px; margin-top: 26px; }
+  @media (prefers-reduced-motion: reduce) { .live .dot { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header><span class="status" id="status"><i class="dot"></i><span id="statusText">Connecting</span></span><a href="../">Full version</a></header>
+  <h1 id="big">Finding the Holiday Train…</h1>
+  <p id="sub"></p>
+  <div class="facts">
+    <div><small>Next stop</small><b id="fNext">—</b></div>
+    <div><small>Arrives</small><b id="fEta">—</b></div>
+    <div><small>Speed</small><b id="fSpeed">—</b></div>
+  </div>
+  <canvas id="map" aria-label="Map of the train and your position"></canvas>
+  <section class="alert" id="alert">
+    <small>From you</small>
+    <p id="you">—</p>
+    <div class="row">
+      <button id="btnAlert" aria-pressed="false">Alert me when it's close</button>
+      <label>within <select id="radius"><option value="402">¼ mile</option><option value="805" selected>½ mile</option><option value="1609">1 mile</option><option value="3219">2 miles</option></select></label>
+      <button id="btnTest" class="quiet" hidden>Test alert</button>
+    </div>
+    <p id="alertMsg">Uses your phone's GPS. Your location stays on this device.</p>
+  </section>
+  <ol id="stops"></ol>
+  <footer>Unofficial. Position is estimated between CTA Train Tracker reports. Not affiliated with the CTA.</footer>
+</main>
+<script type="module">
+import { buildNetwork, toXY } from '../js/geo.js';
+import { TrainTrack } from '../js/estimator.js';
+import { scheduleStatus, countdown, fmtTime, fmtDay } from '../js/schedule.js';
+
+const $ = id => document.getElementById(id);
+const set = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
+const net = buildNetwork(await (await fetch('../data/network.json')).json());
+const testRun = new URLSearchParams(location.search).get('run'); // ?run=123 follows a regular train, for trying the alert out
+const S = { tracks: new Map(), feedErr: null, gotFeed: false, me: null, armed: false, inside: false, watchId: null, wake: null, reg: null };
+
+/* ── live feed (same estimator as the full site) ── */
+async function poll() {
+  try {
+    const j = await (await fetch('/api/trains')).json(); if (!j.ok) throw new Error(j.error || 'feed error');
+    const now = Date.now(), skew = Number.isFinite(j.now) ? now - j.now : 0, seen = new Set(); S.gotFeed = true; S.feedErr = null;
+    for (const t of j.trains) {
+      if (!t.holiday && t.run !== testRun) continue;
+      const key = t.line + t.run; seen.add(key);
+      let tr = S.tracks.get(key); if (!tr) { tr = new TrainTrack(net, t.run); S.tracks.set(key, tr); }
+      tr.update({ ...t, fetchedAt: j.fetchedAt + skew }, now); tr.holiday = t.holiday;
+    }
+    for (const [k, tr] of S.tracks) if (!seen.has(k) && now - tr.lastSeen > 45000) S.tracks.delete(k);
+  } catch (e) { S.feedErr = String(e.message || e); }
+  setTimeout(poll, 6000);
+}
+function train(now) {
+  const all = [...S.tracks.values()], tr = all.find(t => t.holiday) || all[0];
+  const h = tr ? tr.sample(now) : null; if (h) h.holiday = tr.holiday; return h;
+}
+
+/* ── text ── */
+const miles = m => m < 160 ? `${Math.round(m * 3.28084 / 10) * 10} ft` : `${(m / 1609.34).toFixed(m < 16093 ? 1 : 0)} mi`;
+const eta = s => s == null ? '—' : s < 20 ? 'Due' : s < 60 ? '<1 min' : `${Math.round(s / 60)} min`;
+function text(now, h) {
+  const st = scheduleStatus(now), box = $('status');
+  box.classList.toggle('live', !!h);
+  if (h) {
+    set('statusText', h.holiday ? 'Live' : `Test · regular train ${h.run}`);
+    set('big', h.at ? `At ${h.at}` : h.stationAhead ? `${h.status === 'ARRIVING' ? 'Arriving at' : 'Heading to'} ${h.stationAhead}` : 'Holding');
+    set('sub', `${net.lines[h.line].name} Line toward ${h.dest}`);
+    set('fNext', h.next ? h.next.name : '—'); set('fEta', h.next ? eta(h.next.eta) : '—'); set('fSpeed', `${Math.round(h.speed * 2.23694)} mph`);
+    const rows = h.stops.slice(0, 6).map(s => [s.name, eta(s.eta)]), ol = $('stops'), sig = JSON.stringify(rows);
+    if (ol._s !== sig) { ol._s = sig; ol.textContent = ''; for (const [n, e] of rows) { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = n; b.textContent = e; li.append(a, b); ol.append(li); } }
+    return;
+  }
+  set('fNext', '—'); set('fEta', '—'); set('fSpeed', '—'); if ($('stops')._s) { $('stops')._s = ''; $('stops').textContent = ''; }
+  if (!S.gotFeed) { set('statusText', S.feedErr ? 'Offline' : 'Connecting'); set('big', S.feedErr ? "Can't reach CTA Train Tracker" : 'Finding the Holiday Train…'); set('sub', S.feedErr ? 'Retrying every few seconds.' : ''); return; }
+  set('statusText', 'Not running');
+  if (st.today && now >= st.today.start) { set('big', 'Scheduled out now'); set('sub', `${st.today.title} Line today. CTA isn't reporting it this second; this page updates the moment it does.`); }
+  else if (st.next) { const t = st.next.trip; set('big', `Next run in ${countdown(t.at - now)}`); set('sub', `${fmtDay(t.at)}, ${fmtTime(t.at)} · ${net.lines[t.line].name} Line from ${t.from}`); }
+  else { set('big', 'Done for the season'); set('sub', 'See you next November.'); }
+}
+
+/* ── map: the L in grey, the train's line in its colour, the train, and you ── */
+const cv = $('map'), ctx = cv.getContext('2d');
+function draw(h) {
+  const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
+  const size = cv.clientWidth, dpr = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== Math.round(size * dpr)) cv.width = cv.height = Math.round(size * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, size, size);
+  // frame: train and you if both are known, otherwise the area around whichever exists, otherwise the city
+  const pts = []; if (h) pts.push([h.x, h.y]); if (S.me) pts.push([S.me.x, S.me.y]);
+  let cx = -4000, cy = 2000, half = 22000;
+  if (pts.length) {
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    cx = (Math.min(...xs) + Math.max(...xs)) / 2; cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    half = Math.max(1500, Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 0.75, S.me && S.armed ? radius() * 1.6 : 0);
+  }
+  const k = size / (half * 2), X = x => (x - cx) * k + size / 2, Y = y => size / 2 - (y - cy) * k;
+  const stroke = (L, color, w) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineJoin = ctx.lineCap = 'round'; for (const P of L.parts) { ctx.beginPath(); P.p.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke(); } };
+  for (const L of Object.values(net.lines)) if (!h || L.key !== h.line) stroke(L, v('--track'), 1.5);
+  if (h) {
+    const L = net.lines[h.line]; stroke(L, L.color, 3);
+    if (half < 6000) { ctx.fillStyle = v('--dim'); ctx.font = '11px system-ui, sans-serif'; for (const s of L.stations) { const x = X(s.x), y = Y(s.y); if (x < 0 || y < 0 || x > size || y > size) continue; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); if (half < 3500) ctx.fillText(s.name, x + 6, y + 4); } }
+  }
+  if (S.me) {
+    const x = X(S.me.x), y = Y(S.me.y);
+    if (S.armed) { ctx.strokeStyle = v('--fg'); ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, radius() * k, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.fillStyle = v('--bg'); ctx.strokeStyle = v('--fg'); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.stroke();
+  }
+  if (h) { const x = X(h.x), y = Y(h.y); ctx.fillStyle = v('--red'); ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); ctx.strokeStyle = v('--bg'); ctx.lineWidth = 2.5; ctx.stroke(); }
+}
+
+/* ── GPS + "it's close" alert ── */
+const radius = () => Number($('radius').value);
+const radiusLabel = () => $('radius').selectedOptions[0].textContent;
+const msg = t => set('alertMsg', t);
+const canNotify = 'Notification' in window;
+
+async function notify(title, body) {
+  if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 600]);
+  try { // two short tones; needs the tap that armed the alert to have unlocked audio
+    const ac = S.audio; if (ac) for (const [f, t] of [[880, 0], [1175, 0.25]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.25, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t + 0.4); o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.45); }
+  } catch { /* sound is a bonus */ }
+  if (!canNotify || Notification.permission !== 'granted') return false;
+  const opts = { body, tag: 'holiday-train', renotify: true, icon: 'icon.svg', vibrate: [300, 120, 300] };
+  try { if (S.reg) { await S.reg.showNotification(title, opts); return true; } } catch { /* fall through to the page API */ }
+  try { new Notification(title, opts); return true; } catch { return false; }
+}
+
+async function arm() {
+  if (!('geolocation' in navigator)) { msg("This browser doesn't offer location, so the alert can't work here."); return; }
+  try { S.audio = S.audio || new (window.AudioContext || window.webkitAudioContext)(); S.audio.resume(); } catch { /* no sound */ }
+  if ('serviceWorker' in navigator) { try { await navigator.serviceWorker.register('sw.js'); S.reg = await navigator.serviceWorker.ready; } catch { S.reg = null; } }
+  let perm = canNotify ? Notification.permission : 'unsupported';
+  if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch { perm = 'denied'; } }
+  S.notifyOk = perm === 'granted';
+  S.watchId = navigator.geolocation.watchPosition(p => {
+    const [x, y] = toXY(p.coords.latitude, p.coords.longitude); S.me = { x, y, acc: p.coords.accuracy }; S.gpsErr = null;
+  }, e => { S.gpsErr = e.code === 1 ? 'Location permission was refused. Allow it in your browser settings, then tap the button again.' : 'Waiting for a GPS fix…'; if (e.code === 1) disarm(); msg(S.gpsErr); },
+  { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
+  try { S.wake = await navigator.wakeLock?.request('screen'); } catch { S.wake = null; }
+  S.armed = true; S.inside = false; localStorage.setItem('ht-armed', '1'); paintAlert();
+}
+function disarm() {
+  if (S.watchId != null) navigator.geolocation.clearWatch(S.watchId); S.watchId = null;
+  try { S.wake?.release(); } catch { /* already gone */ } S.wake = null;
+  S.armed = false; S.inside = false; localStorage.removeItem('ht-armed'); paintAlert();
+}
+function paintAlert() {
+  const b = $('btnAlert'); b.classList.toggle('on', S.armed); b.setAttribute('aria-pressed', S.armed);
+  b.textContent = S.armed ? 'Alert is on' : "Alert me when it's close"; $('btnTest').hidden = !S.armed;
+  if (!S.armed) { $('alert').classList.remove('near'); if (!S.gpsErr) msg("Uses your phone's GPS. Your location stays on this device."); }
+}
+function proximity(h) {
+  if (!S.me) { set('you', S.armed ? 'Locating you…' : '—'); return; }
+  if (!h) { set('you', 'Train not running'); $('alert').classList.remove('near'); S.inside = false; if (S.armed) msg(`Alert is on: you'll be told when it comes within ${radiusLabel()}. Keep this page open.`); return; }
+  const d = Math.hypot(h.x - S.me.x, h.y - S.me.y), r = radius();
+  set('you', `${miles(d)} away`);
+  if (!S.armed) return;
+  if (!S.inside && d <= r) {
+    S.inside = true; $('alert').classList.add('near');
+    const where = h.at ? `at ${h.at}` : h.stationAhead ? `heading to ${h.stationAhead}` : 'nearby';
+    notify(h.holiday ? 'The Holiday Train is close' : `Test: train ${h.run} is close`, `${miles(d)} from you, ${where} (${net.lines[h.line].name} Line).`);
+  } else if (S.inside && d > r * 1.5) { S.inside = false; $('alert').classList.remove('near'); } // re-arm once it has clearly left
+  msg(S.inside ? `It's within ${radiusLabel()} of you right now.`
+    : S.notifyOk ? `Alert is on: you'll get a notification when it comes within ${radiusLabel()}. Keep this page open.`
+    : `Alert is on, but notifications are ${canNotify ? 'blocked' : 'not available'} in this browser, so you'll get sound and vibration only. Keep this page open.`);
+}
+
+$('btnAlert').onclick = () => S.armed ? disarm() : arm();
+$('btnTest').onclick = async () => { const ok = await notify('Holiday Train test alert', 'This is what the alert looks like.'); if (!ok) msg("The notification couldn't be shown. On iPhone, add this page to your Home Screen and open it from there; otherwise check that notifications are allowed for this site."); };
+$('radius').onchange = () => { localStorage.setItem('ht-radius', $('radius').value); S.inside = false; };
+const saved = localStorage.getItem('ht-radius'); if (saved && [...$('radius').options].some(o => o.value === saved)) $('radius').value = saved;
+// The screen lock is dropped when the page is hidden; take it again on return.
+document.addEventListener('visibilitychange', async () => { if (S.armed && document.visibilityState === 'visible') { try { S.wake = await navigator.wakeLock?.request('screen'); } catch { /* fine */ } } });
+// Turn the alert back on after a reload if location was already allowed (no prompt without a tap).
+if (localStorage.getItem('ht-armed') && navigator.permissions) navigator.permissions.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') arm(); }).catch(() => {});
+
+await poll();
+function tick() { const now = Date.now(), h = train(now); text(now, h); proximity(h); draw(h); }
+tick(); setInterval(tick, 500);
+</script>
+</body>
+</html>
